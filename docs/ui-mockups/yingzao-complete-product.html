@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>映造 AI 完整产品页面设计稿</title>
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --panel: #ffffff;
+      --panel-soft: #f9fafb;
+      --ink: #17191f;
+      --muted: #667085;
+      --line: #dde1e8;
+      --blue: #2563eb;
+      --blue-soft: #eaf1ff;
+      --green: #12926c;
+      --green-soft: #e7f8f1;
+      --amber: #b76e00;
+      --amber-soft: #fff4d8;
+      --red: #e83e5a;
+      --red-soft: #ffe7ec;
+      --dark: #10131a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      letter-spacing: 0;
+    }
+
+    .page {
+      display: grid;
+      gap: 28px;
+      padding: 28px;
+    }
+
+    .intro {
+      max-width: 1160px;
+      display: grid;
+      gap: 10px;
+    }
+
+    h1, h2, h3, h4, p { margin: 0; }
+
+    .intro h1 { font-size: 28px; }
+    .intro p, .concept-title p, .muted { color: var(--muted); font-size: 13px; line-height: 1.65; }
+
+    .decision {
+      display: grid;
+      grid-template-columns: 1.2fr repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      max-width: 1280px;
+    }
+
+    .decision-card,
+    .concept,
+    .panel,
+    .card,
+    .tile {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--panel);
+    }
+
+    .decision-card {
+      padding: 14px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .decision-card.selected {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+
+    .decision-card b { font-size: 14px; }
+
+    .concept { overflow: hidden; }
+
+    .concept-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .concept-title {
+      display: grid;
+      gap: 5px;
+    }
+
+    .concept-title h2 {
+      font-size: 18px;
+    }
+
+    .pill, .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      border-radius: 999px;
+      padding: 0 9px;
+      color: var(--blue);
+      background: var(--blue-soft);
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tag.good { color: var(--green); background: var(--green-soft); }
+    .tag.warn { color: var(--amber); background: var(--amber-soft); }
+    .tag.red { color: var(--red); background: var(--red-soft); }
+
+    .app {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      height: 760px;
+      min-height: 0;
+      background: var(--bg);
+    }
+
+    .sidebar {
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 18px;
+      padding: 16px;
+      background: var(--dark);
+      color: #eef2f7;
+      min-height: 0;
+    }
+
+    .brand {
+      display: grid;
+      grid-template-columns: 38px 1fr;
+      gap: 10px;
+      align-items: center;
+      padding-bottom: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .logo {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: var(--blue);
+      color: #fff;
+      font-weight: 900;
+    }
+
+    .brand strong, .brand span { display: block; }
+    .brand strong { font-size: 14px; }
+    .brand span { margin-top: 3px; color: #aeb7c6; font-size: 12px; }
+
+    .nav {
+      display: grid;
+      align-content: start;
+      gap: 6px;
+      overflow: auto;
+    }
+
+    .nav-item {
+      display: grid;
+      grid-template-columns: 28px 1fr auto;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      border-radius: 8px;
+      padding: 0 9px;
+      color: #b9c2d1;
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .nav-item.active {
+      color: #fff;
+      background: #1a1f2a;
+      box-shadow: inset 3px 0 0 var(--blue);
+    }
+
+    .nav-icon {
+      display: grid;
+      place-items: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+    }
+
+    .nav-count { color: #8d96a8; font-size: 11px; }
+
+    .sidebar-note {
+      display: grid;
+      gap: 8px;
+      padding: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #aeb7c6;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .main {
+      min-width: 0;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .topbar {
+      min-height: 68px;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.94);
+    }
+
+    .topbar h3 { font-size: 18px; }
+    .topbar small { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 34px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 0 12px;
+      background: #fff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .btn.primary {
+      color: #fff;
+      border-color: var(--blue);
+      background: var(--blue);
+    }
+
+    .screen {
+      min-width: 0;
+      min-height: 0;
+      overflow: auto;
+      padding: 18px;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .screen.two-col {
+      grid-template-columns: minmax(0, 1fr) 360px;
+      align-items: start;
+    }
+
+    .screen.three-col {
+      grid-template-columns: 320px minmax(0, 1fr) 360px;
+      align-items: start;
+    }
+
+    .panel-head {
+      min-height: 48px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-head h4 { font-size: 14px; }
+    .panel-body { padding: 14px; }
+
+    .grid-2, .grid-3, .grid-4 {
+      display: grid;
+      gap: 10px;
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+    .field {
+      display: grid;
+      gap: 6px;
+    }
+
+    .field label {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .input-like {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: var(--panel-soft);
+      font-size: 13px;
+    }
+
+    .textarea-like {
+      min-height: 92px;
+      line-height: 1.55;
+    }
+
+    .task-type-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .task-type {
+      display: grid;
+      gap: 10px;
+      min-height: 140px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .task-type.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+      box-shadow: inset 0 0 0 1px var(--blue);
+    }
+
+    .upload-zone {
+      display: grid;
+      gap: 10px;
+      border: 1px dashed #b8c0cc;
+      border-radius: 8px;
+      padding: 14px;
+      background: var(--panel-soft);
+      min-height: 156px;
+    }
+
+    .upload-zone.active {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .upload-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .upload-title b { font-size: 13px; }
+    .upload-title span { color: var(--muted); font-size: 12px; }
+
+    .upload-placeholder {
+      display: grid;
+      place-items: center;
+      min-height: 82px;
+      border-radius: 7px;
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.72);
+      text-align: center;
+      font-size: 12px;
+      line-height: 1.6;
+    }
+
+    .uploaded-thumbs,
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .uploaded-thumb,
+    .thumb {
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background:
+        radial-gradient(circle at 52% 38%, rgba(37, 99, 235, 0.28), transparent 25%),
+        linear-gradient(145deg, #ffffff, #eef2f7);
+      position: relative;
+    }
+
+    .uploaded-thumb::after,
+    .thumb::after {
+      content: attr(data-label);
+      position: absolute;
+      left: 5px;
+      bottom: 5px;
+      padding: 2px 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .pipeline {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .step {
+      min-height: 88px;
+      padding: 10px;
+      display: grid;
+      gap: 7px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .step.done {
+      border-color: #b9e8d6;
+      background: var(--green-soft);
+    }
+
+    .step.running {
+      border-color: var(--blue);
+      background: var(--blue-soft);
+    }
+
+    .step b { font-size: 12px; }
+    .step span { color: var(--muted); font-size: 11px; line-height: 1.35; }
+
+    .table {
+      display: grid;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1.3fr 90px 100px 100px 90px;
+      gap: 12px;
+      align-items: center;
+      min-height: 48px;
+      padding: 0 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .row.header {
+      min-height: 38px;
+      color: var(--muted);
+      background: var(--panel-soft);
+      font-weight: 800;
+    }
+
+    .row:last-child { border-bottom: 0; }
+
+    .big-preview {
+      aspect-ratio: 1;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 18px;
+      background: linear-gradient(180deg, rgba(234, 241, 255, 0.82), rgba(255, 255, 255, 0.96)), #fff;
+    }
+
+    .big-preview.tall { aspect-ratio: 3 / 4; }
+
+    .poster {
+      height: 100%;
+      display: grid;
+      align-content: space-between;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      border-radius: 8px;
+      padding: 18px;
+      background: #fff;
+    }
+
+    .poster b {
+      font-size: 24px;
+      line-height: 1.18;
+    }
+
+    .poster p {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.6;
+    }
+
+    .poster-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .poster-item {
+      min-height: 38px;
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: var(--panel-soft);
+      font-size: 12px;
+      font-weight: 750;
+    }
+
+    .quality-list { display: grid; gap: 8px; }
+
+    .quality-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 34px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .quality-item:last-child { border-bottom: 0; }
+
+    .card {
+      display: grid;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric {
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .metric span { color: var(--muted); font-size: 12px; }
+    .metric b { display: block; margin-top: 6px; font-size: 22px; }
+
+    .open-source-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 1180px) {
+      .app { grid-template-columns: 1fr; height: auto; }
+      .sidebar { display: none; }
+      .screen.two-col, .screen.three-col, .decision, .open-source-grid { grid-template-columns: 1fr; }
+      .grid-2, .grid-3, .grid-4, .task-type-grid, .pipeline, .metric-grid { grid-template-columns: 1fr; }
+      .row { grid-template-columns: 1fr; gap: 6px; padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="intro">
+      <h1>映造 AI 完整产品页面设计稿</h1>
+      <p>我建议最终采用“运营生产中台”方向：小白用户第一眼知道从上传商品图开始，专业用户也能管理任务、素材、版本、用量和开源部署。下面把完整功能页面一次性设计出来。</p>
+    </section>
+
+    <section class="decision">
+      <div class="decision-card selected">
+        <b>最终推荐：运营生产中台</b>
+        <p class="muted">产品入口分成主图任务、详情图任务、复刻任务；底层统一任务模型，方便复用和开源实现。</p>
+      </div>
+      <div class="decision-card">
+        <b>小白原则</b>
+        <p class="muted">所有页面都有明确下一步：上传商品图、填写商品信息、选图片类型、生成方案。</p>
+      </div>
+      <div class="decision-card">
+        <b>复用原则</b>
+        <p class="muted">商品素材、参考图、模板、生成结果都可入库，下一次任务直接复用。</p>
+      </div>
+      <div class="decision-card">
+        <b>开源原则</b>
+        <p class="muted">配置页直接展示模型 Key、存储、部署状态和本地 mock 模式，方便二次开发。</p>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>产品结构：按图片类型管理任务</h2>
+          <p>主图和详情图的操作目标不同，应该做成不同入口；历史页负责汇总全部任务、版本和下载记录。</p>
+        </div>
+        <span class="pill">Information architecture</span>
+      </div>
+      <div class="screen">
+        <section class="panel">
+          <div class="panel-head"><h4>左侧一级导航</h4><span class="tag good">推荐结构</span></div>
+          <div class="panel-body grid-4">
+            <div class="card"><b>主图任务</b><p class="muted">点击后只列出主图任务。编辑进入主图生成界面：1:1、平台主图规范、候选图、主图质检。</p><span class="tag good">独立入口</span></div>
+            <div class="card"><b>详情图任务</b><p class="muted">点击后只列出详情图任务。编辑进入详情图生成界面：长图模块、卖点结构、段落顺序、详情页导出。</p><span class="tag good">独立入口</span></div>
+            <div class="card"><b>复刻任务</b><p class="muted">点击后只列出复刻任务。编辑进入复刻界面：参考图上传、相似度控制、主体替换、版权风险提示。</p><span class="tag">独立入口</span></div>
+            <div class="card"><b>全部历史</b><p class="muted">汇总所有任务、版本、图片、下载记录。支持按商品、类型、状态、时间筛选和批量下载。</p><span class="tag warn">交付入口</span></div>
+          </div>
+        </section>
+        <section class="panel">
+          <div class="panel-head"><h4>任务点击路径</h4></div>
+          <div class="panel-body pipeline">
+            <div class="step done"><b>左侧点主图任务</b><span>列表只显示主图任务，避免小白混淆</span></div>
+            <div class="step done"><b>点编辑</b><span>进入主图生成界面，保留商品图和历史配置</span></div>
+            <div class="step running"><b>确认方案并生成</b><span>生成候选图、质检、可继续修改</span></div>
+            <div class="step"><b>结果进入历史</b><span>所有版本、结果图和下载包自动归档</span></div>
+            <div class="step"><b>从历史复用</b><span>可下载、重新编辑、复制为新任务、创建模板</span></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 1：首页 / 新手开始</h2>
+          <p>小白进入后不先看复杂队列，而是看到 3 步：上传商品图、选择图片类型、生成方案。</p>
+        </div>
+        <span class="pill">First-run friendly</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>电商图片生成工具</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">首</span><span>开始使用</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">主</span><span>主图任务</span><span class="nav-count">12</span></div>
+            <div class="nav-item"><span class="nav-icon">详</span><span>详情图任务</span><span class="nav-count">8</span></div>
+            <div class="nav-item"><span class="nav-icon">复</span><span>复刻任务</span><span class="nav-count">5</span></div>
+            <div class="nav-item"><span class="nav-icon">历</span><span>全部历史</span><span class="nav-count">38</span></div>
+            <div class="nav-item"><span class="nav-icon">素</span><span>素材库</span><span class="nav-count">264</span></div>
+          </nav>
+          <div class="sidebar-note">开源版默认支持 mock 生成流程，配置模型 Key 后切换真实生成。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>开始生成电商图片</h3><small>上传商品图后，系统会引导你完成主图、详情图或复刻图任务。</small></div>
+            <div class="actions"><span class="tag good">本地运行正常</span><button class="btn primary">新建任务</button></div>
+          </header>
+          <div class="screen">
+            <section class="panel">
+              <div class="panel-head"><h4>你想生成什么图片？</h4><span class="tag">先选类型</span></div>
+              <div class="panel-body task-type-grid">
+                <div class="task-type active"><b>电商主图</b><p class="muted">适合天猫、淘宝、京东搜索结果页。上传商品图后生成 4-12 张候选主图。</p><span class="tag good">推荐先做</span></div>
+                <div class="task-type"><b>详情图 / 长图</b><p class="muted">根据商品卖点生成首屏、场景、参数、对比、保障等模块。</p><span class="tag">需要商品信息</span></div>
+                <div class="task-type"><b>参考图复刻</b><p class="muted">上传参考图，保留构图和风格，替换为当前商品主体。</p><span class="tag warn">需参考图</span></div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h4>第一步：上传商品图</h4><span class="tag red">必填</span></div>
+              <div class="panel-body grid-3">
+                <div class="upload-zone active">
+                  <div class="upload-title"><b>商品图</b><span>0 / 10</span></div>
+                  <div class="upload-placeholder">拖拽或点击上传<br />JPG / PNG，建议 600×600 以上<br />商品图会作为生成主体</div>
+                </div>
+                <div class="upload-zone">
+                  <div class="upload-title"><b>参考产品图</b><span>可选</span></div>
+                  <div class="upload-placeholder">上传竞品主图或风格参考<br />用于学习构图和光感</div>
+                </div>
+                <div class="upload-zone">
+                  <div class="upload-title"><b>参考详情图</b><span>详情图推荐</span></div>
+                  <div class="upload-placeholder">上传详情长图<br />用于生成页面模块顺序</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-head"><h4>新手引导</h4></div>
+              <div class="panel-body pipeline">
+                <div class="step running"><b>1. 上传商品图</b><span>先让系统知道商品长什么样</span></div>
+                <div class="step"><b>2. 填商品信息</b><span>补充卖点、人群、规格</span></div>
+                <div class="step"><b>3. 生成方案</b><span>先看方案，不满意不出图</span></div>
+                <div class="step"><b>4. 确认生成</b><span>消耗额度生成图片</span></div>
+                <div class="step"><b>5. 下载入库</b><span>交付和复用</span></div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 2：创建任务向导</h2>
+          <p>把复杂表单拆成真实操作步骤，适合小白按顺序完成，也适合后续组件复用。</p>
+        </div>
+        <span class="pill">Wizard</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>创建任务</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">1</span><span>上传图片</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">2</span><span>商品信息</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">3</span><span>生成配置</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">4</span><span>确认方案</span><span class="nav-count"></span></div>
+          </nav>
+          <div class="sidebar-note">每一步都可保存草稿。商品图是唯一必填上传项；参考图按任务类型提示。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>创建主图任务</h3><small>适合第一次使用：按步骤完成即可。</small></div>
+            <div class="actions"><button class="btn">保存草稿</button><button class="btn primary">下一步</button></div>
+          </header>
+          <div class="screen two-col">
+            <section class="panel">
+              <div class="panel-head"><h4>上传输入</h4><span class="tag red">商品图必填</span></div>
+              <div class="panel-body">
+                <div class="grid-2">
+                  <div class="upload-zone active">
+                    <div class="upload-title"><b>商品图上传</b><span>6 / 10</span></div>
+                    <div class="uploaded-thumbs">
+                      <div class="uploaded-thumb" data-label="正面"></div>
+                      <div class="uploaded-thumb" data-label="侧面"></div>
+                      <div class="uploaded-thumb" data-label="细节"></div>
+                      <div class="uploaded-thumb" data-label="+3"></div>
+                    </div>
+                    <div class="upload-placeholder">继续上传商品图<br />用于识别主体、材质、角度</div>
+                  </div>
+                  <div class="upload-zone">
+                    <div class="upload-title"><b>参考产品图</b><span>2 / 5</span></div>
+                    <div class="uploaded-thumbs">
+                      <div class="uploaded-thumb" data-label="竞品"></div>
+                      <div class="uploaded-thumb" data-label="风格"></div>
+                    </div>
+                    <div class="upload-placeholder">参考图只学习构图和风格<br />不复制原商品元素</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+            <aside class="panel">
+              <div class="panel-head"><h4>上传质检</h4><span class="tag good">可继续</span></div>
+              <div class="panel-body quality-list">
+                <div class="quality-item"><span>商品主体完整</span><b>通过</b></div>
+                <div class="quality-item"><span>图片清晰度</span><b>通过</b></div>
+                <div class="quality-item"><span>商品角度数量</span><b>建议补充</b></div>
+                <div class="quality-item"><span>参考图相关性</span><b>通过</b></div>
+              </div>
+            </aside>
+            <section class="panel">
+              <div class="panel-head"><h4>商品信息</h4></div>
+              <div class="panel-body grid-3">
+                <div class="field"><label>商品名称</label><div class="input-like">便携咖啡机</div></div>
+                <div class="field"><label>品类</label><div class="input-like">家居日用 / 小家电</div></div>
+                <div class="field"><label>平台</label><div class="input-like">天猫</div></div>
+                <div class="field"><label>核心卖点</label><div class="input-like textarea-like">一键萃取、轻巧便携、办公室/露营双场景。</div></div>
+                <div class="field"><label>目标人群</label><div class="input-like textarea-like">年轻白领、露营用户、咖啡爱好者。</div></div>
+                <div class="field"><label>设计要求</label><div class="input-like textarea-like">干净、高级、不要过多促销字，突出商品质感。</div></div>
+              </div>
+            </section>
+            <aside class="panel">
+              <div class="panel-head"><h4>生成配置</h4></div>
+              <div class="panel-body quality-list">
+                <div class="quality-item"><span>图片类型</span><b>主图</b></div>
+                <div class="quality-item"><span>数量</span><b>8 张</b></div>
+                <div class="quality-item"><span>比例</span><b>1:1</b></div>
+                <div class="quality-item"><span>分辨率</span><b>2K</b></div>
+                <div class="quality-item"><span>模型</span><b>IMG-2</b></div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 3：生成工作台</h2>
+          <p>真实生产页：左侧任务列表，中间方案和参数，右侧结果预览和质检。</p>
+        </div>
+        <span class="pill">Core workspace</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>生产工作台</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">任</span><span>任务列表</span><span class="nav-count">38</span></div>
+            <div class="nav-item"><span class="nav-icon">主</span><span>主图</span><span class="nav-count">12</span></div>
+            <div class="nav-item"><span class="nav-icon">详</span><span>详情图</span><span class="nav-count">9</span></div>
+            <div class="nav-item"><span class="nav-icon">复</span><span>复刻</span><span class="nav-count">5</span></div>
+            <div class="nav-item"><span class="nav-icon">历</span><span>历史</span><span class="nav-count">38</span></div>
+          </nav>
+          <div class="sidebar-note">任务可多开，但生成消耗额度。确认方案前不出图，避免浪费。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>便携咖啡机主图</h3><small>T-1028 · 天猫 · 商品图 6 张 · 参考图 2 张</small></div>
+            <div class="actions"><span class="tag warn">待确认方案</span><button class="btn">保存</button><button class="btn primary">确认并生成</button></div>
+          </header>
+          <div class="screen three-col">
+            <section class="panel">
+              <div class="panel-head"><h4>当前任务</h4></div>
+              <div class="panel-body quality-list">
+                <div class="quality-item"><span>图片类型</span><b>主图</b></div>
+                <div class="quality-item"><span>平台</span><b>天猫</b></div>
+                <div class="quality-item"><span>数量</span><b>8 张</b></div>
+                <div class="quality-item"><span>额度消耗</span><b>0.5</b></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h4>设计方案</h4><button class="btn">重新生成方案</button></div>
+              <div class="panel-body">
+                <div class="pipeline">
+                  <div class="step done"><b>商品图识别</b><span>主体、材质、角度已识别</span></div>
+                  <div class="step done"><b>参考图解析</b><span>构图、光感已提取</span></div>
+                  <div class="step running"><b>方案确认</b><span>等待用户确认</span></div>
+                  <div class="step"><b>图片生成</b><span>确认后开始</span></div>
+                  <div class="step"><b>质检下载</b><span>生成后执行</span></div>
+                </div>
+                <div style="height:12px"></div>
+                <div class="grid-3">
+                  <div class="card"><b>方案 A：白底高级</b><p class="muted">商品居中，柔光阴影，短文案突出便携。</p><span class="tag good">推荐</span></div>
+                  <div class="card"><b>方案 B：办公场景</b><p class="muted">桌面场景，强调办公室随时喝咖啡。</p><span class="tag">备选</span></div>
+                  <div class="card"><b>方案 C：露营场景</b><p class="muted">户外露营背景，强调随行和便携。</p><span class="tag">备选</span></div>
+                </div>
+              </div>
+            </section>
+            <aside class="panel">
+              <div class="panel-head"><h4>预览</h4><span class="tag">方案 A</span></div>
+              <div class="panel-body">
+                <div class="big-preview">
+                  <div class="poster">
+                    <div><b>轻巧随行<br>一键喝好咖啡</b><p>当前商品图作为主体，参考竞品主图的白底棚拍光感。</p></div>
+                    <div class="poster-list">
+                      <div class="poster-item">天猫主图 1:1</div>
+                      <div class="poster-item">主体安全区通过</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </aside>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 4：结果、版本与下载</h2>
+          <p>生成后最重要的是选择、修改、下载、入库和复用，而不是只看图片。</p>
+        </div>
+        <span class="pill">Delivery</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>结果交付</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">图</span><span>生成结果</span><span class="nav-count">8</span></div>
+            <div class="nav-item"><span class="nav-icon">版</span><span>版本历史</span><span class="nav-count">3</span></div>
+            <div class="nav-item"><span class="nav-icon">质</span><span>质检报告</span><span class="nav-count">92%</span></div>
+          </nav>
+          <div class="sidebar-note">下载前展示质检结果。满意下载，结果自动进入素材库，后续任务可复用。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>主图生成结果</h3><small>V3 · 8 张 · 2K · 质检通过率 92%</small></div>
+            <div class="actions"><button class="btn">再次修改</button><button class="btn">入库</button><button class="btn primary">打包下载</button></div>
+          </header>
+          <div class="screen two-col">
+            <section class="panel">
+              <div class="panel-head"><h4>候选图片</h4><div class="actions"><span class="tag good">6 张通过</span><span class="tag warn">2 张建议修改</span></div></div>
+              <div class="panel-body preview-grid">
+                <div class="thumb" data-label="1"></div><div class="thumb" data-label="2"></div><div class="thumb" data-label="3"></div><div class="thumb" data-label="4"></div>
+                <div class="thumb" data-label="5"></div><div class="thumb" data-label="6"></div><div class="thumb" data-label="7"></div><div class="thumb" data-label="8"></div>
+              </div>
+            </section>
+            <aside class="panel">
+              <div class="panel-head"><h4>质检与操作</h4></div>
+              <div class="panel-body quality-list">
+                <div class="quality-item"><span>主体完整</span><b>通过</b></div>
+                <div class="quality-item"><span>文字可读</span><b>通过</b></div>
+                <div class="quality-item"><span>平台禁用词</span><b>通过</b></div>
+                <div class="quality-item"><span>参考图相似度</span><b>安全</b></div>
+                <div class="quality-item"><span>下载格式</span><b>PNG / ZIP</b></div>
+              </div>
+            </aside>
+            <section class="panel">
+              <div class="panel-head"><h4>版本历史</h4></div>
+              <div class="panel-body">
+                <div class="table">
+                  <div class="row header"><span>版本</span><span>类型</span><span>状态</span><span>时间</span><span>操作</span></div>
+                  <div class="row"><b>V3 白底高级</b><span>主图</span><span class="tag good">当前</span><span>01:24</span><span>下载</span></div>
+                  <div class="row"><b>V2 办公场景</b><span>主图</span><span class="tag">归档</span><span>01:18</span><span>恢复</span></div>
+                  <div class="row"><b>V1 初稿</b><span>主图</span><span class="tag warn">需修改</span><span>01:05</span><span>查看</span></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 5：任务队列</h2>
+          <p>主图、详情图、复刻图都有自己的任务列表；全部历史汇总所有结果、版本和下载记录。</p>
+        </div>
+        <span class="pill">Manage</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>任务管理</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">主</span><span>主图任务</span><span class="nav-count">12</span></div>
+            <div class="nav-item"><span class="nav-icon">详</span><span>详情图任务</span><span class="nav-count">9</span></div>
+            <div class="nav-item"><span class="nav-icon">复</span><span>复刻任务</span><span class="nav-count">5</span></div>
+            <div class="nav-item"><span class="nav-icon">历</span><span>全部历史</span><span class="nav-count">38</span></div>
+          </nav>
+          <div class="sidebar-note">队列页是高级用户和团队运营的主入口。小白仍可从首页向导创建任务。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>主图任务</h3><small>左侧点主图任务后，只显示主图生产任务；点编辑进入主图生成界面。</small></div>
+            <div class="actions"><button class="btn">查看全部历史</button><button class="btn primary">新建主图任务</button></div>
+          </header>
+          <div class="screen">
+            <section class="panel">
+              <div class="panel-head"><h4>筛选</h4></div>
+              <div class="panel-body grid-4">
+                <div class="input-like">搜索商品 / 任务 ID</div>
+                <div class="input-like">类型：主图</div>
+                <div class="input-like">状态：全部</div>
+                <div class="input-like">负责人：全部</div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h4>主图任务列表</h4><div class="actions"><button class="btn">批量下载</button><button class="btn">批量入库</button></div></div>
+              <div class="panel-body">
+                <div class="table">
+                  <div class="row header"><span>任务</span><span>最近版本</span><span>状态</span><span>更新时间</span><span>操作</span></div>
+                  <div class="row"><b>便携咖啡机主图</b><span>V3 白底高级</span><span class="tag warn">生成中</span><span>01:24</span><span>编辑 / 历史</span></div>
+                  <div class="row"><b>宠物碗 618 主图</b><span>V2 活动氛围</span><span class="tag red">失败</span><span>昨天</span><span>编辑 / 重试</span></div>
+                  <div class="row"><b>筋膜枪白底主图</b><span>V5 已交付</span><span class="tag good">已完成</span><span>06/02</span><span>编辑 / 下载</span></div>
+                  <div class="row"><b>露营灯场景主图</b><span>草稿</span><span class="tag">草稿</span><span>06/01</span><span>编辑</span></div>
+                </div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h4>全部历史视图</h4><span class="tag warn">点击左侧“全部历史”进入</span></div>
+              <div class="panel-body">
+                <div class="table">
+                  <div class="row header"><span>历史记录</span><span>类型</span><span>版本</span><span>结果</span><span>操作</span></div>
+                  <div class="row"><b>便携咖啡机</b><span>主图</span><span>V3</span><span>8 张</span><span>下载 / 复制任务</span></div>
+                  <div class="row"><b>早教机卖点长图</b><span>详情图</span><span>V2</span><span>5 段长图</span><span>下载 / 重新编辑</span></div>
+                  <div class="row"><b>吹风机白底复刻</b><span>复刻</span><span>V1</span><span>4 张</span><span>下载 / 入库</span></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 6：商品素材库</h2>
+          <p>复用的关键页面：商品图、参考产品图、详情长图、生成结果都可以归档复用。</p>
+        </div>
+        <span class="pill">Reuse</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>素材复用</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">商</span><span>商品图</span><span class="nav-count">126</span></div>
+            <div class="nav-item"><span class="nav-icon">参</span><span>参考产品图</span><span class="nav-count">64</span></div>
+            <div class="nav-item"><span class="nav-icon">详</span><span>参考详情图</span><span class="nav-count">28</span></div>
+            <div class="nav-item"><span class="nav-icon">成</span><span>生成结果</span><span class="nav-count">819</span></div>
+          </nav>
+          <div class="sidebar-note">开源版可以接本地文件系统、S3、OSS 或 MinIO。素材记录保留来源任务和标签。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>商品素材库</h3><small>管理所有可复用的商品图、参考图和生成结果。</small></div>
+            <div class="actions"><button class="btn">批量打标</button><button class="btn primary">上传素材</button></div>
+          </header>
+          <div class="screen">
+            <section class="panel">
+              <div class="panel-head"><h4>素材类型</h4></div>
+              <div class="panel-body grid-4">
+                <div class="card"><b>商品图</b><p class="muted">生成主体，必须清晰完整。</p><span class="tag good">126</span></div>
+                <div class="card"><b>参考产品图</b><p class="muted">用于学习构图和光感。</p><span class="tag">64</span></div>
+                <div class="card"><b>参考详情图</b><p class="muted">用于详情图结构复用。</p><span class="tag">28</span></div>
+                <div class="card"><b>生成结果</b><p class="muted">可再次修改或作为参考。</p><span class="tag">819</span></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h4>素材列表</h4></div>
+              <div class="panel-body preview-grid">
+                <div class="thumb" data-label="咖啡机"></div><div class="thumb" data-label="早教机"></div><div class="thumb" data-label="吹风机"></div><div class="thumb" data-label="宠物碗"></div>
+                <div class="thumb" data-label="参考"></div><div class="thumb" data-label="详情"></div><div class="thumb" data-label="主图"></div><div class="thumb" data-label="复刻"></div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 7：模板库</h2>
+          <p>把高频电商场景做成模板，小白选择模板就能生成，专业用户可以维护模板。</p>
+        </div>
+        <span class="pill">Templates</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>模板复用</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">主</span><span>主图模板</span><span class="nav-count">24</span></div>
+            <div class="nav-item"><span class="nav-icon">详</span><span>详情图模板</span><span class="nav-count">16</span></div>
+            <div class="nav-item"><span class="nav-icon">复</span><span>复刻模板</span><span class="nav-count">8</span></div>
+          </nav>
+          <div class="sidebar-note">模板不是固定图片，而是风格、构图、文案层级、质检规则和默认参数。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>模板库</h3><small>把常用生成配置沉淀下来，减少重复填写。</small></div>
+            <div class="actions"><button class="btn">从结果创建模板</button><button class="btn primary">新建模板</button></div>
+          </header>
+          <div class="screen">
+            <section class="panel">
+              <div class="panel-head"><h4>推荐模板</h4></div>
+              <div class="panel-body grid-3">
+                <div class="card"><b>白底高级主图</b><p class="muted">适合小家电、家居、数码配件。</p><span class="tag good">新手推荐</span></div>
+                <div class="card"><b>618 促销主图</b><p class="muted">强利益点、强色块、活动氛围。</p><span class="tag warn">活动</span></div>
+                <div class="card"><b>详情页五段式</b><p class="muted">首屏、卖点、场景、参数、保障。</p><span class="tag">详情图</span></div>
+              </div>
+            </section>
+            <section class="panel">
+              <div class="panel-head"><h4>模板配置预览</h4></div>
+              <div class="panel-body grid-3">
+                <div class="field"><label>默认比例</label><div class="input-like">1:1</div></div>
+                <div class="field"><label>默认数量</label><div class="input-like">8 张</div></div>
+                <div class="field"><label>默认平台</label><div class="input-like">天猫 / 淘宝</div></div>
+                <div class="field"><label>文案结构</label><div class="input-like textarea-like">主标题 8-12 字，副卖点 2 条，利益点标签 1-2 个。</div></div>
+                <div class="field"><label>参考图要求</label><div class="input-like textarea-like">可选竞品主图，用于学习构图和光感。</div></div>
+                <div class="field"><label>质检规则</label><div class="input-like textarea-like">主体无遮挡、文字可读、无禁用词、平台比例正确。</div></div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="concept">
+      <div class="concept-head">
+        <div class="concept-title">
+          <h2>页面 8：用量、模型与开源设置</h2>
+          <p>因为要开源，所以设置页要让二次部署者一眼知道：当前是什么模式、缺什么 Key、存储和 API 是否可用。</p>
+        </div>
+        <span class="pill">Open-source ready</span>
+      </div>
+      <div class="app">
+        <aside class="sidebar">
+          <div class="brand"><div class="logo">映</div><div><strong>映造 AI</strong><span>系统设置</span></div></div>
+          <nav class="nav">
+            <div class="nav-item active"><span class="nav-icon">量</span><span>用量</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">模</span><span>模型</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">存</span><span>存储</span><span class="nav-count"></span></div>
+            <div class="nav-item"><span class="nav-icon">开</span><span>开源部署</span><span class="nav-count"></span></div>
+          </nav>
+          <div class="sidebar-note">开源版默认 mock。配置 LLM Key 生成方案，配置图片模型 Key 才能真实出图。</div>
+        </aside>
+        <section class="main">
+          <header class="topbar">
+            <div><h3>用量与开源设置</h3><small>开发者和部署者可以在这里完成真实能力接入。</small></div>
+            <div class="actions"><button class="btn">查看文档</button><button class="btn primary">保存配置</button></div>
+          </header>
+          <div class="screen two-col">
+            <section class="panel">
+              <div class="panel-head"><h4>运行状态</h4></div>
+              <div class="panel-body metric-grid">
+                <div class="metric"><span>当前模式</span><b>mock</b></div>
+                <div class="metric"><span>LLM Key</span><b>未配置</b></div>
+                <div class="metric"><span>图片模型</span><b>未配置</b></div>
+                <div class="metric"><span>存储</span><b>本地</b></div>
+              </div>
+            </section>
+            <aside class="panel">
+              <div class="panel-head"><h4>需要哪些 Key</h4></div>
+              <div class="panel-body quality-list">
+                <div class="quality-item"><span>方案生成</span><b>OPENAI_API_KEY / DASHSCOPE_API_KEY</b></div>
+                <div class="quality-item"><span>图片生成</span><b>OPENAI_IMAGE_API_KEY / FAL / Replicate</b></div>
+                <div class="quality-item"><span>素材存储</span><b>S3 / OSS / MinIO</b></div>
+              </div>
+            </aside>
+            <section class="panel">
+              <div class="panel-head"><h4>开源部署信息</h4></div>
+              <div class="panel-body open-source-grid">
+                <div class="card"><b>前端</b><p class="muted">Vue + Vite，适合二次开发和静态部署。</p><span class="tag good">已就绪</span></div>
+                <div class="card"><b>后端</b><p class="muted">Python API，mock/real CrewAI 模式可切换。</p><span class="tag good">已就绪</span></div>
+                <div class="card"><b>模型接入</b><p class="muted">方案生成和图片生成拆开配置，避免 Key 暴露到前端。</p><span class="tag warn">需配置</span></div>
+                <div class="card"><b>素材存储</b><p class="muted">默认本地，生产环境建议对象存储。</p><span class="tag">可选</span></div>
+              </div>
+            </section>
+          </div>
+        </section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
