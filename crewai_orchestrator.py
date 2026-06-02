@@ -289,6 +289,16 @@ MOCK_VERSIONS: dict[str, list[dict[str, Any]]] = {
     ],
 }
 
+STORE_ENV_NAME = "MOCK_API_STORE_PATH"
+STORE_PATH = Path("backend_data/mock_store.json")
+_SEED_TASKS = deepcopy(MOCK_TASKS)
+_SEED_ASSETS = deepcopy(MOCK_ASSETS)
+_SEED_TEMPLATES = deepcopy(MOCK_TEMPLATES)
+_SEED_SETTINGS = deepcopy(MOCK_SETTINGS)
+_SEED_VERSIONS = deepcopy(MOCK_VERSIONS)
+_STORE_LOADED = False
+_ACTIVE_STORE_PATH: Path | None = None
+
 
 def load_dotenv(path: str = ".env") -> None:
     """Load simple KEY=VALUE pairs without adding a runtime dependency."""
@@ -307,6 +317,74 @@ def load_dotenv(path: str = ".env") -> None:
             os.environ[key] = value
 
 
+def _store_path() -> Path:
+    configured_path = os.environ.get(STORE_ENV_NAME, "").strip()
+    return Path(configured_path) if configured_path else STORE_PATH
+
+
+def _seed_store() -> dict[str, Any]:
+    return {
+        "tasks": deepcopy(_SEED_TASKS),
+        "assets": deepcopy(_SEED_ASSETS),
+        "templates": deepcopy(_SEED_TEMPLATES),
+        "settings": deepcopy(_SEED_SETTINGS),
+        "versions": deepcopy(_SEED_VERSIONS),
+    }
+
+
+def _current_store() -> dict[str, Any]:
+    return {
+        "tasks": deepcopy(MOCK_TASKS),
+        "assets": deepcopy(MOCK_ASSETS),
+        "templates": deepcopy(MOCK_TEMPLATES),
+        "settings": deepcopy(MOCK_SETTINGS),
+        "versions": deepcopy(MOCK_VERSIONS),
+    }
+
+
+def _ensure_store_loaded() -> None:
+    global MOCK_TASKS, MOCK_ASSETS, MOCK_TEMPLATES, MOCK_SETTINGS, MOCK_VERSIONS, _STORE_LOADED, _ACTIVE_STORE_PATH
+
+    path = _store_path()
+    if _STORE_LOADED and _ACTIVE_STORE_PATH == path:
+        return
+
+    _ACTIVE_STORE_PATH = path
+    if not path.exists():
+        _STORE_LOADED = True
+        _save_store()
+        return
+
+    try:
+        store = json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"Mock API store is not valid JSON: {path}") from exc
+
+    if not isinstance(store, dict):
+        raise ValueError(f"Mock API store must be a JSON object: {path}")
+
+    defaults = _seed_store()
+    MOCK_TASKS = store.get("tasks") if isinstance(store.get("tasks"), list) else defaults["tasks"]
+    MOCK_ASSETS = store.get("assets") if isinstance(store.get("assets"), list) else defaults["assets"]
+    MOCK_TEMPLATES = store.get("templates") if isinstance(store.get("templates"), list) else defaults["templates"]
+    MOCK_SETTINGS = store.get("settings") if isinstance(store.get("settings"), dict) else defaults["settings"]
+    MOCK_VERSIONS = store.get("versions") if isinstance(store.get("versions"), dict) else defaults["versions"]
+    for task in MOCK_TASKS:
+        if isinstance(task, dict):
+            MOCK_VERSIONS.setdefault(str(task.get("id", "")), [])
+    _STORE_LOADED = True
+    _save_store()
+
+
+def _save_store() -> None:
+    path = _ACTIVE_STORE_PATH or _store_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    store = _current_store()
+    tmp_path = path.with_suffix(f"{path.suffix}.tmp")
+    tmp_path.write_text(json.dumps(store, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    tmp_path.replace(path)
+
+
 def _has_any_env(names: tuple[str, ...]) -> bool:
     return any(bool(os.environ.get(name)) for name in names)
 
@@ -321,6 +399,7 @@ def crewai_available() -> bool:
 
 def get_runtime_status() -> dict[str, Any]:
     load_dotenv()
+    _ensure_store_loaded()
     configured_mode = os.environ.get("CREWAI_MODE", "mock").strip().lower() or "mock"
     if configured_mode not in {"mock", "real", "auto"}:
         configured_mode = "mock"
@@ -332,6 +411,7 @@ def get_runtime_status() -> dict[str, Any]:
         "crewai_available": crewai_available(),
         "llm_key_configured": _has_any_env(LLM_KEY_ENV_NAMES),
         "image_key_configured": _has_any_env(IMAGE_KEY_ENV_NAMES),
+        "store_path": str(_store_path()),
         "required_for_real_mode": ["CREWAI_MODE=real", "crewai package", "OPENAI_API_KEY or DASHSCOPE_API_KEY"],
         "required_for_image_generation": list(IMAGE_KEY_ENV_NAMES),
         "mock_capabilities": [
@@ -346,6 +426,7 @@ def get_runtime_status() -> dict[str, Any]:
 
 
 def get_bootstrap() -> dict[str, Any]:
+    _ensure_store_loaded()
     return {
         "ok": True,
         "data": {
@@ -367,6 +448,7 @@ def get_bootstrap() -> dict[str, Any]:
 
 
 def list_tasks(task_type: str | None = None, status: str | None = None) -> dict[str, Any]:
+    _ensure_store_loaded()
     tasks = deepcopy(MOCK_TASKS)
     if task_type:
         tasks = [task for task in tasks if task["task_type"] == task_type]
@@ -384,6 +466,7 @@ def list_tasks(task_type: str | None = None, status: str | None = None) -> dict[
 
 
 def get_task(task_id: str) -> dict[str, Any]:
+    _ensure_store_loaded()
     task = _find_task(task_id)
     if not task:
         raise KeyError(f"Task not found: {task_id}")
@@ -396,6 +479,7 @@ def get_task(task_id: str) -> dict[str, Any]:
 
 
 def create_task(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_store_loaded()
     request = _coerce_request(payload, require_product_info=False)
     task_type = _normalize_task_type(request.task_type, request.task_kind)
     task_id = f"task-{task_type}-{uuid4().hex[:8]}"
@@ -421,10 +505,64 @@ def create_task(payload: dict[str, Any]) -> dict[str, Any]:
     }
     MOCK_TASKS.insert(0, task)
     MOCK_VERSIONS[task_id] = []
+    _save_store()
+    return {"ok": True, "data": _with_task_summary(deepcopy(task))}
+
+
+def update_task(task_id: str, payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_store_loaded()
+    task = _find_task(task_id)
+    if not task:
+        raise KeyError(f"Task not found: {task_id}")
+
+    allowed_fields = {
+        "title",
+        "product_name",
+        "product_info",
+        "status",
+        "platform",
+        "ratio",
+        "resolution",
+        "model",
+        "language",
+        "image_count",
+        "asset_ids",
+        "template_id",
+        "design_prompt",
+        "task_type",
+        "task_kind",
+    }
+    unknown_fields = sorted(set(payload) - allowed_fields)
+    if unknown_fields:
+        raise ValueError(f"Unsupported task fields: {', '.join(unknown_fields)}")
+
+    if "status" in payload and str(payload["status"]) not in TASK_STATUS:
+        raise ValueError(f"status must be one of: {', '.join(TASK_STATUS)}")
+    if "image_count" in payload:
+        image_count = int(payload["image_count"])
+        if image_count < 1 or image_count > 24:
+            raise ValueError("image_count must be between 1 and 24")
+        task["image_count"] = image_count
+    if "asset_ids" in payload:
+        if not isinstance(payload["asset_ids"], list):
+            raise ValueError("asset_ids must be an array")
+        task["asset_ids"] = [str(asset_id) for asset_id in payload["asset_ids"] if str(asset_id).strip()]
+
+    for field in allowed_fields - {"image_count", "asset_ids"}:
+        if field in payload:
+            task[field] = str(payload[field]).strip() if payload[field] is not None else ""
+
+    if "task_type" in payload or "task_kind" in payload:
+        task_type = _normalize_task_type(str(task.get("task_type", "")), str(task.get("task_kind", "")))
+        task["task_type"] = task_type
+        task["task_kind"] = _task_kind_from_type(task_type)
+    task["updated_at"] = _now_iso()
+    _save_store()
     return {"ok": True, "data": _with_task_summary(deepcopy(task))}
 
 
 def list_task_versions(task_id: str) -> dict[str, Any]:
+    _ensure_store_loaded()
     if not _find_task(task_id):
         raise KeyError(f"Task not found: {task_id}")
     versions = deepcopy(MOCK_VERSIONS.get(task_id, []))
@@ -432,6 +570,7 @@ def list_task_versions(task_id: str) -> dict[str, Any]:
 
 
 def list_history(task_type: str | None = None) -> dict[str, Any]:
+    _ensure_store_loaded()
     items: list[dict[str, Any]] = []
     task_lookup = {task["id"]: task for task in MOCK_TASKS}
     for task_id, versions in MOCK_VERSIONS.items():
@@ -457,6 +596,7 @@ def list_history(task_type: str | None = None) -> dict[str, Any]:
 
 
 def list_assets(asset_type: str | None = None, tag: str | None = None) -> dict[str, Any]:
+    _ensure_store_loaded()
     assets = deepcopy(MOCK_ASSETS)
     if asset_type:
         assets = [asset for asset in assets if asset["type"] == asset_type]
@@ -466,6 +606,7 @@ def list_assets(asset_type: str | None = None, tag: str | None = None) -> dict[s
 
 
 def create_asset(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_store_loaded()
     asset_id = f"asset-{uuid4().hex[:8]}"
     asset = {
         "id": asset_id,
@@ -478,10 +619,12 @@ def create_asset(payload: dict[str, Any]) -> dict[str, Any]:
         "created_at": _now_iso(),
     }
     MOCK_ASSETS.insert(0, asset)
+    _save_store()
     return {"ok": True, "data": deepcopy(asset)}
 
 
 def list_templates(task_type: str | None = None) -> dict[str, Any]:
+    _ensure_store_loaded()
     templates = deepcopy(MOCK_TEMPLATES)
     if task_type:
         templates = [template for template in templates if template["task_type"] == task_type]
@@ -489,19 +632,24 @@ def list_templates(task_type: str | None = None) -> dict[str, Any]:
 
 
 def get_settings() -> dict[str, Any]:
+    _ensure_store_loaded()
     settings = deepcopy(MOCK_SETTINGS)
     settings["crewai"]["mode"] = os.environ.get("CREWAI_MODE", settings["crewai"]["mode"])
     return {"ok": True, "data": settings}
 
 
 def update_settings(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_store_loaded()
     for section, value in payload.items():
         if isinstance(value, dict) and isinstance(MOCK_SETTINGS.get(section), dict):
             MOCK_SETTINGS[section].update(value)
+    _save_store()
     return get_settings()
 
 
 def create_generation_result(payload: dict[str, Any]) -> dict[str, Any]:
+    _ensure_store_loaded()
+    payload = _payload_with_task_defaults(payload)
     request = _coerce_request(payload)
     task_type = _normalize_task_type(request.task_type, request.task_kind)
     task_id = str(payload.get("task_id") or "")
@@ -538,7 +686,55 @@ def create_generation_result(payload: dict[str, Any]) -> dict[str, Any]:
     if task:
         task["status"] = "completed"
         task["updated_at"] = version["created_at"]
+    _save_store()
     return {"ok": True, "data": deepcopy(version)}
+
+
+def _payload_with_task_defaults(payload: dict[str, Any]) -> dict[str, Any]:
+    task_id = str(payload.get("task_id") or "")
+    if not task_id:
+        return payload
+
+    task = _find_task(task_id)
+    if not task:
+        raise KeyError(f"Task not found: {task_id}")
+
+    merged = {key: deepcopy(value) for key, value in task.items() if key not in {"id", "created_at", "updated_at"}}
+    merged.update(payload)
+    return merged
+
+
+def _record_design_plan(payload: dict[str, Any], request: DesignRequest, plan: dict[str, Any]) -> dict[str, Any]:
+    task_type = _normalize_task_type(request.task_type, request.task_kind)
+    task_id = str(payload.get("task_id") or "")
+    if task_id and not _find_task(task_id):
+        raise KeyError(f"Task not found: {task_id}")
+    if not task_id:
+        task_id = create_task({**payload, "task_type": task_type})["data"]["id"]
+
+    existing_versions = MOCK_VERSIONS.setdefault(task_id, [])
+    version_number = len(existing_versions) + 1
+    created_at = _now_iso()
+    version = {
+        "id": f"ver-{task_id}-plan-v{version_number}",
+        "task_id": task_id,
+        "version": version_number,
+        "status": "planning",
+        "cover_url": "",
+        "download_url": "",
+        "created_at": created_at,
+        "summary": f"已生成{_task_kind_from_type(task_type)}设计方案。",
+        "plan": deepcopy(plan),
+    }
+    existing_versions.insert(0, version)
+
+    task = _find_task(task_id)
+    if task:
+        task["status"] = "planning"
+        task["updated_at"] = created_at
+        task["latest_plan"] = deepcopy(plan)
+    _save_store()
+    return version
 
 
 def _resolve_mode(requested_mode: str | None = None) -> str:
@@ -769,17 +965,29 @@ def _parse_real_output(raw_output: str, fallback: DesignPlan) -> DesignPlan:
 
 
 def create_design_plan(payload: dict[str, Any], mode: str | None = None) -> dict[str, Any]:
+    _ensure_store_loaded()
+    payload = _payload_with_task_defaults(payload)
     request = _coerce_request(payload)
     resolved_mode = _resolve_mode(mode)
     fallback = build_mock_plan(request)
 
     if resolved_mode == "mock":
-        return asdict(fallback)
+        plan = asdict(fallback)
+        version = _record_design_plan(payload, request, plan)
+        plan["task_id"] = version["task_id"]
+        plan["version_id"] = version["id"]
+        plan["version"] = version["version"]
+        return plan
 
     crew = build_real_crew(request)
     raw_result = crew.kickoff()
     raw_output = str(raw_result)
-    return asdict(_parse_real_output(raw_output, fallback))
+    plan = asdict(_parse_real_output(raw_output, fallback))
+    version = _record_design_plan(payload, request, plan)
+    plan["task_id"] = version["task_id"]
+    plan["version_id"] = version["id"]
+    plan["version"] = version["version"]
+    return plan
 
 
 if __name__ == "__main__":

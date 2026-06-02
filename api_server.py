@@ -32,6 +32,7 @@ from crewai_orchestrator import (
     list_templates,
     load_dotenv,
     update_settings,
+    update_task,
 )
 
 
@@ -141,6 +142,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/settings":
                 self._send_json(200, update_settings(payload))
                 return
+            if path.startswith("/api/tasks/"):
+                self._handle_task_patch(path, payload)
+                return
             self._send_not_found()
         except JSONDecodeError:
             self._send_json(
@@ -149,6 +153,8 @@ class Handler(BaseHTTPRequestHandler):
             )
         except ValueError as exc:
             self._send_json(400, {"ok": False, "error": {"code": "invalid_request", "message": str(exc)}})
+        except KeyError as exc:
+            self._send_json(404, {"ok": False, "error": {"code": "not_found", "message": str(exc)}})
         except Exception:
             self._send_json(500, {"ok": False, "error": {"code": "internal_error", "message": "Request failed."}})
 
@@ -159,6 +165,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         if len(parts) == 5 and parts[4] == "versions":
             self._send_json(200, list_task_versions(parts[3]))
+            return
+        self._send_not_found()
+
+    def _handle_task_patch(self, path: str, payload: dict[str, Any]) -> None:
+        parts = path.split("/")
+        if len(parts) == 4:
+            self._send_json(200, update_task(parts[3], payload))
             return
         self._send_not_found()
 

@@ -1,5 +1,6 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from "vue";
+import { getApi, hasApiBase, patchApi, postApi } from "./apiClient.js";
 
 const typeConfig = {
   main: {
@@ -40,7 +41,7 @@ const typeConfig = {
   },
 };
 
-const navItems = [
+const defaultNavItems = [
   { key: "home", label: "开始使用", count: "" },
   { key: "main", label: "主图任务", count: "12" },
   { key: "detail", label: "详情图任务", count: "9" },
@@ -74,11 +75,16 @@ const editorTaskId = ref("");
 const toast = ref("");
 const isPlanning = ref(false);
 const isGenerating = ref(false);
+const isLoading = ref(false);
 const currentPlan = ref(null);
 const typeApiMap = { main: "hero", detail: "detail", clone: "replica" };
+const apiTypeMap = { hero: "main", detail: "detail", replica: "clone" };
 const openSelect = ref("");
+const bootstrapNav = ref([]);
+const loadedHistory = ref([]);
+const previewUrls = new Set();
 
-const tasks = reactive([
+const fallbackTasks = [
   {
     id: "T-1001",
     type: "main",
@@ -92,6 +98,8 @@ const tasks = reactive([
     planReady: true,
     productCount: 6,
     referenceCount: 2,
+    productImages: [],
+    referenceImages: [],
     form: {
       category: "家居日用",
       platform: "天猫",
@@ -121,6 +129,8 @@ const tasks = reactive([
     planReady: true,
     productCount: 4,
     referenceCount: 1,
+    productImages: [],
+    referenceImages: [],
     form: {
       category: "母婴玩具",
       platform: "淘宝",
@@ -149,6 +159,8 @@ const tasks = reactive([
     planReady: false,
     productCount: 3,
     referenceCount: 1,
+    productImages: [],
+    referenceImages: [],
     form: {
       category: "美妆个护",
       platform: "京东",
@@ -174,6 +186,8 @@ const tasks = reactive([
     planReady: false,
     productCount: 5,
     referenceCount: 2,
+    productImages: [],
+    referenceImages: [],
     form: {
       category: "宠物用品",
       platform: "天猫",
@@ -186,24 +200,46 @@ const tasks = reactive([
     },
     versions: [{ name: "V2 活动氛围", time: "昨天", count: 4, status: "失败" }],
   },
-]);
+];
 
-const assets = [
+const tasks = reactive(JSON.parse(JSON.stringify(fallbackTasks)));
+
+const fallbackAssets = [
   { name: "商品图", count: 126, desc: "生成主体，必须清晰完整。" },
   { name: "参考产品图", count: 64, desc: "用于学习构图、光感和风格。" },
   { name: "参考详情图", count: 28, desc: "用于复用详情页模块结构。" },
   { name: "生成结果", count: 819, desc: "可下载、再次修改或作为参考。" },
 ];
 
-const templates = [
-  { type: "主图", name: "白底高级主图", desc: "小家电、家居、数码配件通用。" },
-  { type: "主图", name: "618 促销主图", desc: "强利益点、活动色块、平台活动氛围。" },
-  { type: "详情图", name: "详情页五段式", desc: "首屏、卖点、场景、参数、保障。" },
-  { type: "复刻", name: "低相似安全复刻", desc: "保留版式节奏，降低相似度风险。" },
+const fallbackTemplates = [
+  { taskType: "main", type: "主图", name: "白底高级主图", desc: "小家电、家居、数码配件通用。", style: "白底高级", ratio: "1:1" },
+  { taskType: "main", type: "主图", name: "618 促销主图", desc: "强利益点、活动色块、平台活动氛围。", style: "活动促销", ratio: "1:1" },
+  { taskType: "detail", type: "详情图", name: "详情页五段式", desc: "首屏、卖点、场景、参数、保障。", style: "五段式详情", ratio: "750:3200" },
+  { taskType: "clone", type: "复刻", name: "低相似安全复刻", desc: "保留版式节奏，降低相似度风险。", style: "低相似安全版", ratio: "1:1" },
 ];
+
+const assets = ref(JSON.parse(JSON.stringify(fallbackAssets)));
+const templates = ref(JSON.parse(JSON.stringify(fallbackTemplates)));
 
 const filters = reactive({ query: "", status: "all" });
 
+const navItems = computed(() => {
+  const apiNav = bootstrapNav.value.length
+    ? [
+        { key: "home", label: "开始使用", count: "" },
+        ...bootstrapNav.value.map((item) => ({
+          key: apiTypeMap[item.id] ?? item.id,
+          label: item.label,
+          count: "",
+        })),
+      ]
+    : defaultNavItems;
+
+  return apiNav.map((item) => ({
+    ...item,
+    count: navCount(item.key),
+  }));
+});
 const editingTask = computed(() => tasks.find((task) => task.id === editorTaskId.value));
 const editingConfig = computed(() => typeConfig[editingTask.value?.type] ?? typeConfig.main);
 const currentType = computed(() => (["main", "detail", "clone"].includes(activeView.value) ? activeView.value : "main"));
@@ -215,12 +251,19 @@ const typeTasks = computed(() =>
     .filter((task) => !filters.query || task.title.includes(filters.query) || task.product.includes(filters.query) || task.id.includes(filters.query))
 );
 const historyRows = computed(() =>
-  tasks.flatMap((task) =>
-    task.versions.map((version) => ({
-      ...version,
-      task,
-    }))
-  )
+  loadedHistory.value.length
+    ? loadedHistory.value
+    : tasks.flatMap((task) =>
+        task.versions.map((version) => ({
+          ...version,
+          task,
+          product: task.product,
+          type: task.type,
+          versionName: version.name,
+          count: version.count,
+          downloadUrl: version.downloadUrl,
+        }))
+      )
 );
 const stats = computed(() => ({
   total: tasks.length,
@@ -247,8 +290,229 @@ function statusText(status) {
   return { completed: "已完成", planning: "方案待确认", generating: "生成中", draft: "草稿", failed: "失败" }[status] ?? status;
 }
 
+function navCount(key) {
+  if (key === "home" || key === "settings") return "";
+  if (["main", "detail", "clone"].includes(key)) return String(tasks.filter((task) => task.type === key).length);
+  if (key === "history") return String(historyRows.value.length);
+  if (key === "assets") return String(assets.value.reduce((sum, asset) => sum + Number(asset.count || 0), 0));
+  if (key === "templates") return String(templates.value.length);
+  return "";
+}
+
+function formatTime(value) {
+  if (!value) return "刚刚";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const hour = String(date.getHours()).padStart(2, "0");
+  const minute = String(date.getMinutes()).padStart(2, "0");
+  return `${month}/${day} ${hour}:${minute}`;
+}
+
+function versionName(version, style = "") {
+  if (!version) return "草稿";
+  const number = version.version ?? version.name ?? "";
+  return String(number).startsWith("V") ? String(number) : `V${number}${style ? ` ${style}` : ""}`;
+}
+
+function normalizeTask(apiTask) {
+  const type = apiTypeMap[apiTask.task_type] ?? apiTask.type ?? "main";
+  const config = typeConfig[type] ?? typeConfig.main;
+  const latest = apiTask.latest_version;
+  const imageCount = Number(apiTask.image_count ?? apiTask.form?.count ?? config.countOptions[0]);
+  const versions = (apiTask.versions ?? (latest ? [latest] : [])).map((version) => ({
+    name: versionName(version, apiTask.style || config.moduleOptions[0]),
+    time: formatTime(version.created_at ?? version.time),
+    count: version.results?.length ?? imageCount,
+    status: statusText(version.status),
+    downloadUrl: version.download_url,
+    coverUrl: version.cover_url,
+  }));
+
+  return {
+    id: apiTask.id,
+    type,
+    product: apiTask.product_name ?? apiTask.product ?? "未命名商品",
+    title: apiTask.title ?? `${apiTask.product_name ?? "未命名商品"}${config.label}任务`,
+    status: apiTask.status ?? "draft",
+    owner: apiTask.owner ?? "我",
+    updatedAt: formatTime(apiTask.updated_at ?? apiTask.updatedAt),
+    version: latest ? versionName(latest, apiTask.style || config.moduleOptions[0]) : apiTask.version ?? "草稿",
+    resultCount: latest?.results?.length ?? (apiTask.status === "completed" ? imageCount : 0),
+    planReady: ["planning", "completed"].includes(apiTask.status),
+    productCount: apiTask.asset_ids?.length ?? apiTask.productCount ?? 1,
+    referenceCount: apiTask.referenceCount ?? 0,
+    productImages: apiTask.productImages ?? [],
+    referenceImages: apiTask.referenceImages ?? [],
+    downloadUrl: apiTask.download_url,
+    coverUrl: apiTask.cover_url,
+    results: latest?.results ?? [],
+    form: {
+      category: apiTask.category ?? apiTask.form?.category ?? "家居日用",
+      platform: apiTask.platform ?? "天猫",
+      audience: apiTask.audience ?? apiTask.form?.audience ?? "品质型消费者",
+      sellingPoints: apiTask.product_info ?? apiTask.form?.sellingPoints ?? "",
+      designPrompt: apiTask.design_prompt ?? apiTask.form?.designPrompt ?? "",
+      ratio: apiTask.ratio ?? config.ratioOptions[0],
+      style: apiTask.style ?? config.moduleOptions[0],
+      count: imageCount,
+    },
+    versions,
+  };
+}
+
+function taskPayload(task) {
+  return {
+    task_id: task.id?.startsWith("task-") ? task.id : undefined,
+    task_type: typeApiMap[task.type],
+    task_kind: editingConfig.value.label,
+    title: task.title,
+    product_name: task.product,
+    product_info: task.form.sellingPoints,
+    design_prompt: task.form.designPrompt,
+    platform: task.form.platform,
+    ratio: task.form.ratio,
+    image_count: task.form.count,
+    language: "中文",
+    model: "IMG-2",
+    template_id: task.templateId ?? "",
+  };
+}
+
+function apiTaskPayload(task) {
+  const payload = taskPayload(task);
+  delete payload.task_id;
+  return payload;
+}
+
+function normalizeAssets(items) {
+  if (!items?.length) return JSON.parse(JSON.stringify(fallbackAssets));
+  const labels = {
+    product: ["商品图", "生成主体，必须清晰完整。"],
+    reference: ["参考产品图", "用于学习构图、光感和风格。"],
+    detail_reference: ["参考详情图", "用于复用详情页模块结构。"],
+    result: ["生成结果", "可下载、再次修改或作为参考。"],
+  };
+  const grouped = items.reduce((acc, item) => {
+    acc[item.type] = (acc[item.type] ?? 0) + 1;
+    return acc;
+  }, {});
+  return Object.entries(labels).map(([type, [name, desc]]) => ({ name, count: grouped[type] ?? 0, desc }));
+}
+
+function normalizeTemplates(items) {
+  if (!items?.length) return JSON.parse(JSON.stringify(fallbackTemplates));
+  return items.map((item) => ({
+    taskType: apiTypeMap[item.task_type] ?? "main",
+    type: typeConfig[apiTypeMap[item.task_type] ?? "main"]?.label ?? item.task_type,
+    name: item.name,
+    desc: item.prompt_hint ?? item.style_tags?.join("、") ?? "模板参数和质检规则。",
+    style: item.style_tags?.[0] ?? typeConfig[apiTypeMap[item.task_type] ?? "main"]?.moduleOptions?.[0],
+    ratio: item.ratio,
+    templateId: item.id,
+  }));
+}
+
+function normalizeHistory(items) {
+  return (items ?? []).map((item) => {
+    const type = apiTypeMap[item.task_type] ?? "main";
+    const config = typeConfig[type] ?? typeConfig.main;
+    return {
+      ...item,
+      task: {
+        id: item.task_id,
+        type,
+        product: item.product_name,
+        title: item.task_title,
+        status: item.status,
+        owner: "我",
+        updatedAt: formatTime(item.created_at),
+        version: versionName(item, config.moduleOptions[0]),
+        resultCount: item.results?.length ?? 1,
+        planReady: item.status !== "draft",
+        productCount: 1,
+        referenceCount: type === "clone" ? 1 : 0,
+        productImages: [],
+        referenceImages: [],
+        form: {
+          category: "家居日用",
+          platform: item.platform ?? "天猫",
+          audience: "品质型消费者",
+          sellingPoints: "",
+          designPrompt: item.summary ?? "",
+          ratio: item.ratio ?? config.ratioOptions[0],
+          style: config.moduleOptions[0],
+          count: item.results?.length ?? 1,
+        },
+        versions: [],
+      },
+      product: item.product_name,
+      type,
+      versionName: versionName(item),
+      count: item.results?.length ?? 1,
+      downloadUrl: item.download_url,
+      statusLabel: statusText(item.status),
+    };
+  });
+}
+
 function canDownloadTask(task) {
   return task.status === "completed" && task.resultCount > 0 && task.versions.length > 0;
+}
+
+function canDownloadVersion(row) {
+  return (row.status === "completed" || row.statusLabel === "已完成" || row.status === "已交付") && (row.downloadUrl || row.count > 0);
+}
+
+function resultItems(task) {
+  if (task?.results?.length) {
+    return task.results.map((result, index) => ({
+      id: result.id ?? `${task.id}-result-${index}`,
+      url: result.thumbnail ?? result.url,
+      label: result.labels?.join(" / ") ?? `${typeConfig[task.type].label} ${index + 1}`,
+    }));
+  }
+  return Array.from({ length: task?.resultCount ?? 0 }, (_, index) => ({
+    id: `${task.id}-mock-${index}`,
+    url: "",
+    label: `${typeConfig[task.type].label} ${index + 1}`,
+  }));
+}
+
+function imageFieldFromCount(field) {
+  return field === "productCount" ? "productImages" : "referenceImages";
+}
+
+function releasePreviewImages(task, imageField) {
+  for (const image of task?.[imageField] ?? []) {
+    if (image.url && previewUrls.has(image.url)) {
+      URL.revokeObjectURL(image.url);
+      previewUrls.delete(image.url);
+    }
+  }
+}
+
+function imagePreviewItems(task, field) {
+  return task?.[imageFieldFromCount(field)] ?? [];
+}
+
+function uploadLimit(field) {
+  return field === "productCount" ? 10 : 5;
+}
+
+function removeUploadImage(field, imageId) {
+  if (!editingTask.value) return;
+  const imageField = imageFieldFromCount(field);
+  const currentImages = editingTask.value[imageField] ?? [];
+  const image = currentImages.find((item) => item.id === imageId);
+  if (image?.url && previewUrls.has(image.url)) {
+    URL.revokeObjectURL(image.url);
+    previewUrls.delete(image.url);
+  }
+  editingTask.value[imageField] = currentImages.filter((item) => item.id !== imageId);
+  editingTask.value[field] = editingTask.value[imageField].length;
+  editingTask.value.updatedAt = "刚刚";
 }
 
 function showToast(message) {
@@ -256,6 +520,77 @@ function showToast(message) {
   setTimeout(() => {
     if (toast.value === message) toast.value = "";
   }, 1800);
+}
+
+function replaceTasks(nextTasks) {
+  tasks.splice(0, tasks.length, ...nextTasks);
+}
+
+function withLocalImagePreviews(task) {
+  const current = tasks.find((item) => item.id === task.id);
+  if (!current) return task;
+  return {
+    ...task,
+    productImages: current.productImages?.length ? current.productImages : task.productImages,
+    referenceImages: current.referenceImages?.length ? current.referenceImages : task.referenceImages,
+    productCount: current.productImages?.length ? current.productImages.length : task.productCount,
+    referenceCount: current.referenceImages?.length ? current.referenceImages.length : task.referenceCount,
+  };
+}
+
+async function loadInitialData() {
+  if (!hasApiBase()) {
+    account.mode = "mock";
+    account.apiStatus = "未配置 VITE_API_BASE_URL，使用本地 mock";
+    return;
+  }
+
+  isLoading.value = true;
+  try {
+    const [bootstrap, taskData, historyData, assetData, templateData, settingsData] = await Promise.all([
+      getApi("/api/bootstrap"),
+      getApi("/api/tasks"),
+      getApi("/api/history"),
+      getApi("/api/assets"),
+      getApi("/api/templates"),
+      getApi("/api/settings"),
+    ]);
+
+    bootstrapNav.value = bootstrap?.navigation ?? [];
+    replaceTasks((taskData?.items ?? []).map(normalizeTask));
+    loadedHistory.value = normalizeHistory(historyData?.items ?? []);
+    assets.value = normalizeAssets(assetData?.items ?? []);
+    templates.value = normalizeTemplates(templateData?.items ?? []);
+
+    const runtime = bootstrap?.runtime ?? {};
+    const settings = settingsData ?? bootstrap?.settings ?? {};
+    account.mode = runtime.mode ?? settings.crewai?.mode ?? "api";
+    account.plan = settings.workspace?.name ?? "开源本地版";
+    account.quota = Number(settings.generation?.image_count ?? account.quota);
+    account.apiStatus = runtime.image_key_configured ? "图片生成 Key 已配置" : "API 已连接，图片生成使用 mock";
+  } catch {
+    account.mode = "mock";
+    account.apiStatus = "API 不可用，已回退本地 mock";
+    bootstrapNav.value = [];
+    replaceTasks(JSON.parse(JSON.stringify(fallbackTasks)));
+    loadedHistory.value = [];
+    assets.value = JSON.parse(JSON.stringify(fallbackAssets));
+    templates.value = JSON.parse(JSON.stringify(fallbackTemplates));
+    showToast("API 不可用，已使用本地 mock");
+  } finally {
+    isLoading.value = false;
+  }
+}
+
+async function refreshTaskData() {
+  if (!hasApiBase()) return;
+  try {
+    const [taskData, historyData] = await Promise.all([getApi("/api/tasks"), getApi("/api/history")]);
+    replaceTasks((taskData?.items ?? []).map(normalizeTask).map(withLocalImagePreviews));
+    loadedHistory.value = normalizeHistory(historyData?.items ?? []);
+  } catch {
+    account.apiStatus = "API 同步失败，继续使用本地状态";
+  }
 }
 
 function setView(view) {
@@ -275,8 +610,16 @@ function chooseSelect(name, setter) {
   openSelect.value = "";
 }
 
-function createTask(type) {
-  const id = `T-${1000 + tasks.length + 1}`;
+function closeSelectOnOutsideClick(event) {
+  if (!event.target?.closest?.(".fake-select")) openSelect.value = "";
+}
+
+function closeSelectOnEscape(event) {
+  if (event.key === "Escape") openSelect.value = "";
+}
+
+async function createTask(type) {
+  const id = `local-${Date.now()}`;
   const config = typeConfig[type];
   const task = {
     id,
@@ -291,6 +634,8 @@ function createTask(type) {
     planReady: false,
     productCount: 0,
     referenceCount: 0,
+    productImages: [],
+    referenceImages: [],
     form: {
       category: "家居日用",
       platform: "天猫",
@@ -307,6 +652,7 @@ function createTask(type) {
   activeView.value = type;
   editorTaskId.value = id;
   currentPlan.value = null;
+  await saveTask(task, { silent: true });
 }
 
 function editTask(task) {
@@ -316,10 +662,56 @@ function editTask(task) {
 }
 
 function updateUpload(event, field) {
-  const count = event.target.files?.length ?? 0;
+  const files = Array.from(event.target.files ?? []);
   if (!editingTask.value) return;
-  editingTask.value[field] = count;
+  const imageField = imageFieldFromCount(field);
+  const limit = uploadLimit(field);
+  const currentImages = editingTask.value[imageField] ?? [];
+  const remainingSlots = Math.max(0, limit - currentImages.length);
+  const nextImages = files.slice(0, remainingSlots).map((file, index) => {
+    const url = URL.createObjectURL(file);
+    previewUrls.add(url);
+    return {
+      id: `${field}-${Date.now()}-${currentImages.length + index}`,
+      name: file.name,
+      url,
+      size: file.size,
+    };
+  });
+  editingTask.value[imageField] = [...currentImages, ...nextImages];
+  editingTask.value[field] = editingTask.value[imageField].length;
   editingTask.value.updatedAt = "刚刚";
+  event.target.value = "";
+  if (files.length > remainingSlots) showToast(`最多只能上传 ${limit} 张，已保留前 ${limit} 张`);
+}
+
+async function saveTask(task = editingTask.value, options = {}) {
+  if (!task) return;
+  task.title = task.product ? `${task.product}${typeConfig[task.type].label}任务` : task.title;
+  task.updatedAt = "刚刚";
+
+  if (!hasApiBase()) {
+    if (!options.silent) showToast("草稿已保存到本地 mock");
+    return;
+  }
+
+  try {
+    const isPersistedTask = task.id?.startsWith("task-");
+    const saved = isPersistedTask
+      ? await patchApi(`/api/tasks/${task.id}`, apiTaskPayload(task))
+      : await postApi("/api/tasks", apiTaskPayload(task));
+    const normalized = withLocalImagePreviews(normalizeTask(saved));
+    const index = tasks.findIndex((item) => item.id === task.id);
+    if (index >= 0) tasks.splice(index, 1, normalized);
+    else tasks.unshift(normalized);
+    editorTaskId.value = normalized.id;
+    activeView.value = normalized.type;
+    await refreshTaskData();
+    if (!options.silent) showToast("草稿已通过 API 保存");
+  } catch {
+    account.apiStatus = "API 保存失败，已保留本地草稿";
+    if (!options.silent) showToast("API 保存失败，已保留本地草稿");
+  }
 }
 
 async function generatePlan() {
@@ -341,26 +733,12 @@ async function generatePlan() {
   editingTask.value.planReady = false;
   showToast("正在生成可确认方案");
   currentPlan.value = null;
-  const apiBase = import.meta.env.VITE_API_BASE_URL;
-  if (apiBase) {
+  if (hasApiBase()) {
     try {
-      const response = await fetch(`${apiBase}/api/design-plan`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          task_type: typeApiMap[editingTask.value.type],
-          task_kind: editingConfig.value.label,
-          product_name: editingTask.value.product,
-          product_info: editingTask.value.form.sellingPoints,
-          design_prompt: editingTask.value.form.designPrompt,
-          platform: editingTask.value.form.platform,
-          ratio: editingTask.value.form.ratio,
-          image_count: editingTask.value.form.count,
-        }),
-      });
-      if (response.ok) currentPlan.value = await response.json();
+      currentPlan.value = await postApi("/api/design-plan", taskPayload(editingTask.value));
     } catch {
       currentPlan.value = null;
+      account.apiStatus = "方案 API 不可用，已使用本地 mock";
     }
   }
   if (!currentPlan.value) await new Promise((resolve) => setTimeout(resolve, 500));
@@ -383,28 +761,14 @@ async function confirmGenerate() {
   account.quota -= 1;
   editingTask.value.status = "generating";
   showToast("已确认方案，开始 mock 出图");
-  const apiBase = import.meta.env.VITE_API_BASE_URL;
   let resultCount = editingTask.value.form.count;
-  if (apiBase) {
+  let versionPayload = null;
+  if (hasApiBase()) {
     try {
-      const response = await fetch(`${apiBase}/api/generation-results`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          task_type: typeApiMap[editingTask.value.type],
-          task_kind: editingConfig.value.label,
-          product_name: editingTask.value.product,
-          product_info: editingTask.value.form.sellingPoints,
-          platform: editingTask.value.form.platform,
-          ratio: editingTask.value.form.ratio,
-          image_count: editingTask.value.form.count,
-        }),
-      });
-      if (response.ok) {
-        const payload = await response.json();
-        resultCount = payload?.data?.results?.length || resultCount;
-      }
+      versionPayload = await postApi("/api/generation-results", taskPayload(editingTask.value));
+      resultCount = versionPayload?.results?.length || resultCount;
     } catch {
+      account.apiStatus = "生成 API 不可用，已使用本地 mock";
       await new Promise((resolve) => setTimeout(resolve, 700));
     }
   } else {
@@ -413,10 +777,21 @@ async function confirmGenerate() {
   const task = editingTask.value;
   task.status = "completed";
   task.resultCount = resultCount;
-  task.version = `V${task.versions.length + 1} ${task.form.style}`;
+  task.results = versionPayload?.results ?? task.results ?? [];
+  task.downloadUrl = versionPayload?.download_url ?? task.downloadUrl;
+  task.coverUrl = versionPayload?.cover_url ?? task.coverUrl;
+  task.version = versionPayload ? versionName(versionPayload, task.form.style) : `V${task.versions.length + 1} ${task.form.style}`;
   task.updatedAt = "刚刚";
-  task.versions.unshift({ name: task.version, time: "刚刚", count: task.resultCount, status: "已交付" });
+  task.versions.unshift({
+    name: task.version,
+    time: "刚刚",
+    count: task.resultCount,
+    status: "已交付",
+    downloadUrl: task.downloadUrl,
+    coverUrl: task.coverUrl,
+  });
   isGenerating.value = false;
+  if (hasApiBase()) await refreshTaskData();
 }
 
 function downloadTask(task) {
@@ -424,16 +799,20 @@ function downloadTask(task) {
     showToast("当前任务还没有可下载结果");
     return;
   }
-  showToast(`已模拟下载 ${task.title} 的 ${task.resultCount} 张图片`);
+  showToast(task.downloadUrl ? `已获取下载地址：${task.downloadUrl}` : `已模拟下载 ${task.title} 的 ${task.resultCount} 张图片`);
 }
 
 function downloadVersion(row) {
-  showToast(`已模拟下载 ${row.task.product} ${row.name}，共 ${row.count} 张`);
+  if (!canDownloadVersion(row)) {
+    showToast("该版本不是可下载结果");
+    return;
+  }
+  showToast(row.downloadUrl ? `已获取下载地址：${row.downloadUrl}` : `已模拟下载 ${row.task.product} ${row.versionName ?? row.name}，共 ${row.count} 张`);
 }
 
 function copyTask(task) {
   const clone = JSON.parse(JSON.stringify(task));
-  clone.id = `T-${1000 + tasks.length + 1}`;
+  clone.id = `local-${Date.now()}`;
   clone.title = `${task.title} 副本`;
   clone.status = "draft";
   clone.updatedAt = "刚刚";
@@ -441,6 +820,33 @@ function copyTask(task) {
   tasks.unshift(clone);
   editTask(clone);
 }
+
+async function useTemplate(template) {
+  const taskType = template.taskType ?? "main";
+  await createTask(taskType);
+  const task = editingTask.value;
+  if (!task) return;
+  const config = typeConfig[taskType] ?? typeConfig.main;
+  task.form.style = config.moduleOptions.includes(template.style) ? template.style : config.moduleOptions[0];
+  task.form.ratio = config.ratioOptions.includes(template.ratio) ? template.ratio : config.ratioOptions[0];
+  task.form.designPrompt = template.desc;
+  task.templateId = template.templateId;
+  await saveTask(task, { silent: true });
+  showToast(`已用模板创建${config.label}任务`);
+}
+
+onMounted(() => {
+  loadInitialData();
+  window.addEventListener("click", closeSelectOnOutsideClick);
+  window.addEventListener("keydown", closeSelectOnEscape);
+});
+
+onBeforeUnmount(() => {
+  for (const url of previewUrls) URL.revokeObjectURL(url);
+  previewUrls.clear();
+  window.removeEventListener("click", closeSelectOnOutsideClick);
+  window.removeEventListener("keydown", closeSelectOnEscape);
+});
 </script>
 
 <template>
@@ -625,11 +1031,23 @@ function copyTask(task) {
               <input type="file" accept="image/*" multiple @change="updateUpload($event, 'productCount')" />
               <b>商品图上传</b>
               <span>必填，当前 {{ editingTask.productCount }} / 10 张</span>
+              <div v-if="imagePreviewItems(editingTask, 'productCount').length" class="upload-preview-list">
+                <figure v-for="image in imagePreviewItems(editingTask, 'productCount')" :key="image.id">
+                  <img :src="image.url" :alt="image.name" />
+                  <button type="button" :aria-label="`删除${image.name}`" @click.stop.prevent="removeUploadImage('productCount', image.id)">×</button>
+                </figure>
+              </div>
             </label>
             <label class="upload-box" :class="{ filled: editingTask.referenceCount }">
               <input type="file" accept="image/*" multiple @change="updateUpload($event, 'referenceCount')" />
               <b>{{ editingConfig.referenceLabel }}</b>
               <span>{{ editingConfig.referenceHint }} 当前 {{ editingTask.referenceCount }} / 5 张</span>
+              <div v-if="imagePreviewItems(editingTask, 'referenceCount').length" class="upload-preview-list">
+                <figure v-for="image in imagePreviewItems(editingTask, 'referenceCount')" :key="image.id">
+                  <img :src="image.url" :alt="image.name" />
+                  <button type="button" :aria-label="`删除${image.name}`" @click.stop.prevent="removeUploadImage('referenceCount', image.id)">×</button>
+                </figure>
+              </div>
             </label>
           </div>
 
@@ -697,7 +1115,7 @@ function copyTask(task) {
           </div>
 
           <div class="toolbar">
-            <button class="secondary-btn" type="button" @click="showToast('草稿已保存')">保存草稿</button>
+            <button class="secondary-btn" type="button" @click="saveTask()">保存草稿</button>
             <button class="primary-btn" type="button" :disabled="isPlanning" @click="generatePlan">{{ isPlanning ? "生成中" : editingTask.planReady ? "重新生成方案" : "生成设计方案" }}</button>
           </div>
         </section>
@@ -721,9 +1139,10 @@ function copyTask(task) {
           </article>
 
           <div v-if="editingTask.resultCount > 0" class="preview-grid">
-            <article v-for="index in editingTask.resultCount" :key="index" class="mock-image">
+            <article v-for="item in resultItems(editingTask)" :key="item.id" class="mock-image">
+              <img v-if="item.url" :src="item.url" :alt="`${editingTask.product}${item.label}`" />
               <b>{{ editingTask.product }}</b>
-              <span>{{ editingConfig.label }} {{ index }}</span>
+              <span>{{ item.label }}</span>
             </article>
           </div>
           <div v-else class="empty-result">
@@ -753,13 +1172,14 @@ function copyTask(task) {
           </div>
           <div class="task-table">
             <div class="table-row table-head"><span>历史记录</span><span>类型</span><span>版本</span><span>结果</span><span>操作</span></div>
-            <div v-for="row in historyRows" :key="`${row.task.id}-${row.name}`" class="table-row">
-              <strong>{{ row.task.product }}</strong>
-              <span>{{ typeConfig[row.task.type].label }}</span>
-              <span>{{ row.name }}</span>
-              <span>{{ row.count }} 张 / {{ row.status }}</span>
+            <div v-for="row in historyRows" :key="`${row.task.id}-${row.id ?? row.versionName ?? row.name}`" class="table-row">
+              <strong>{{ row.product ?? row.task.product }}</strong>
+              <span>{{ typeConfig[row.type ?? row.task.type].label }}</span>
+              <span>{{ row.versionName ?? row.name }}</span>
+              <span>{{ row.count }} 张 / {{ row.statusLabel ?? row.status }}</span>
               <span class="row-actions">
-                <button type="button" @click="downloadVersion(row)">下载</button>
+                <button v-if="canDownloadVersion(row)" type="button" @click="downloadVersion(row)">下载</button>
+                <button v-else type="button" @click="editTask(row.task)">查看</button>
                 <button type="button" @click="copyTask(row.task)">复制任务</button>
               </span>
             </div>
@@ -795,7 +1215,7 @@ function copyTask(task) {
               <span>{{ template.type }}</span>
               <b>{{ template.name }}</b>
               <p>{{ template.desc }}</p>
-              <button class="secondary-btn" type="button" @click="showToast(`已选择 ${template.name}`)">使用模板</button>
+              <button class="secondary-btn" type="button" @click="useTemplate(template)">使用模板</button>
             </article>
           </div>
         </article>

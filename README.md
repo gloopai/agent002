@@ -111,6 +111,7 @@ MVP 真实接入至少需要：
 ├── docs/
 │   ├── API.md
 │   ├── ARCHITECTURE.md
+│   ├── BACKEND_MOCK_API.md
 │   ├── DEPLOYMENT.md
 │   └── ui-mockups/
 ├── .env.example
@@ -121,6 +122,7 @@ MVP 真实接入至少需要：
 ## 文档
 
 - [API 文档](./docs/API.md)
+- [后端 Mock API 说明](./docs/BACKEND_MOCK_API.md)
 - [架构说明](./docs/ARCHITECTURE.md)
 - [部署说明](./docs/DEPLOYMENT.md)
 - [路线图](./docs/ROADMAP.md)
