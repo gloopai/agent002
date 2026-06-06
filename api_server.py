@@ -1,7 +1,7 @@
-"""Local mock API server for the Vue ecommerce image generation prototype.
+"""Local API server for the Vue ecommerce image generation product.
 
 This intentionally uses only the Python standard library so the project can
-run before FastAPI/CrewAI dependencies are installed.
+run without FastAPI or framework dependencies.
 
 Run:
     python3 api_server.py
@@ -16,15 +16,18 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from crewai_orchestrator import (
+from flow_orchestrator import (
     create_asset,
     create_design_plan,
+    create_generation_brief,
     create_generation_result,
     create_task,
     get_bootstrap,
+    get_generation_brief,
     get_runtime_status,
     get_settings,
     get_task,
+    list_agent_task_runs,
     list_assets,
     list_history,
     list_task_versions,
@@ -37,7 +40,7 @@ from crewai_orchestrator import (
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "CrewAIDesignAPI/0.2"
+    server_version = "YingzaoFlowAPI/0.3"
 
     def _send_json(self, status: int, body: dict[str, Any]) -> None:
         encoded = json.dumps(body, ensure_ascii=False).encode("utf-8")
@@ -82,6 +85,20 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/history":
                 self._send_json(200, list_history(task_type=query.get("task_type")))
                 return
+            if path == "/api/agent-task-runs":
+                self._send_json(
+                    200,
+                    list_agent_task_runs(
+                        task_type=query.get("task_type"),
+                        status=query.get("status"),
+                        limit=query.get("limit") or 25,
+                    ),
+                )
+                return
+            if path.startswith("/api/generation-briefs/"):
+                brief_id = path.rsplit("/", 1)[-1]
+                self._send_json(200, get_generation_brief(brief_id))
+                return
             if path == "/api/assets":
                 self._send_json(200, list_assets(asset_type=query.get("type"), tag=query.get("tag")))
                 return
@@ -94,6 +111,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send_not_found()
         except KeyError as exc:
             self._send_json(404, {"ok": False, "error": {"code": "not_found", "message": str(exc)}})
+        except ValueError as exc:
+            self._send_json(400, {"ok": False, "error": {"code": "invalid_request", "message": str(exc)}})
         except Exception:
             self._send_json(500, {"ok": False, "error": {"code": "internal_error", "message": "Request failed."}})
 
@@ -105,6 +124,9 @@ class Handler(BaseHTTPRequestHandler):
             payload = self._read_json()
             if path == "/api/design-plan":
                 self._send_json(200, create_design_plan(payload))
+                return
+            if path == "/api/generation-briefs":
+                self._send_json(200, create_generation_brief(payload))
                 return
             if path == "/api/generation-results":
                 self._send_json(200, create_generation_result(payload))
@@ -126,7 +148,11 @@ class Handler(BaseHTTPRequestHandler):
         except KeyError as exc:
             self._send_json(404, {"ok": False, "error": {"code": "not_found", "message": str(exc)}})
         except RuntimeError as exc:
-            self._send_json(503, {"ok": False, "error": {"code": "crewai_unavailable", "message": str(exc)}})
+            message = str(exc)
+            if "Image provider HTTP 429" in message:
+                self._send_json(429, {"ok": False, "error": {"code": "provider_rate_limited", "message": message}})
+                return
+            self._send_json(503, {"ok": False, "error": {"code": "provider_unavailable", "message": message}})
         except Exception:
             self._send_json(
                 500,

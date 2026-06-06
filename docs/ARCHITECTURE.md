@@ -22,11 +22,12 @@ Python API
   ├─ 生成结果
   └─ 运行状态
 
-CrewAI Orchestrator
-  ├─ mock data
-  ├─ mock plan
-  ├─ real CrewAI adapter
-  └─ image generation placeholder
+Flow Orchestrator
+  ├─ HeroImageFlow
+  ├─ DetailImageFlow
+  ├─ ReplicaImageFlow
+  ├─ LLM brief enhancer
+  └─ Image provider adapters
 ```
 
 ## 前端
@@ -35,7 +36,7 @@ CrewAI Orchestrator
 
 - 一级导航按产品功能拆分。
 - 主图、详情图、复刻任务使用统一任务模型，但展示不同配置项。
-- 所有选择器使用自定义模拟 select，不使用原生 `<select>`。
+- 所有选择器使用自定义选择器，不使用浏览器原生下拉框。
 - 生成流程为 `draft -> planning -> generating -> completed/failed`。
 - 历史页按版本汇总，面向下载和复用。
 
@@ -58,12 +59,13 @@ src/
 
 ## 后端
 
-后端当前使用两个文件：
+后端当前使用 API 编排文件和业务 Flow 模块：
 
 - `api_server.py`：HTTP 路由、CORS、JSON 读写和错误处理。
-- `crewai_orchestrator.py`：mock 数据、任务服务函数、设计方案和 CrewAI 入口。
+- `flow_orchestrator.py`：本地种子数据、任务服务函数、持久化、LLM 增强和图片 Provider 适配。
+- `flows/`：主图、详情图、复刻三条业务 Flow，负责结构化 Agent Brief。
 
-这样做的原因是降低开源项目启动门槛：不安装 Python 依赖也能跑 mock API。
+这样做的原因是降低开源项目启动门槛：不安装额外 Python 框架也能跑本地 API；真实出图默认通过阿里云百炼 qwen-image 官方接口接入，也可以在设置页切换到 GloopAPI Images API。
 
 后续生产化可替换为：
 
@@ -83,7 +85,15 @@ src/
 - DesignPlan：生成前可确认的方案。
 - GenerationResult：生成后的图片结果。
 
-## CrewAI 设计
+## Flow 与 Agent 设计
+
+当前主路径按业务拆成三条 Flow：
+
+- `HeroImageFlow`：主图候选图，重点是主体清晰、构图稳定、缩略图可读。
+- `DetailImageFlow`：详情图 Storyboard，重点是模块结构、长图尺寸和分段生成。
+- `ReplicaImageFlow`：复刻图，重点是参考图学习、风险元素规避和低相似改写。
+
+Flow 负责确定性结构和状态边界，Agent 负责智能判断和文本生成。
 
 建议 agent 分工：
 
@@ -99,4 +109,3 @@ src/
 - 真实模型 Key 只给后端读取。
 - API 健康检查只暴露布尔状态，不返回 Key 内容。
 - 图片上传和下载在生产环境必须接鉴权和对象存储签名。
-

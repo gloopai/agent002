@@ -17,7 +17,20 @@ async function request(path, options = {}) {
   });
 
   if (!response.ok) {
-    throw new Error(`API ${path} failed with ${response.status}`);
+    let detail = "";
+    let code = "";
+    try {
+      const payload = await response.json();
+      code = payload?.error?.code || payload?.code || "";
+      detail = payload?.error?.message || payload?.message || JSON.stringify(payload);
+    } catch {
+      detail = await response.text();
+    }
+    const error = new Error(`API ${path} failed with ${response.status}${detail ? `: ${detail}` : ""}`);
+    error.status = response.status;
+    error.code = code;
+    error.detail = detail;
+    throw error;
   }
 
   const payload = await response.json();

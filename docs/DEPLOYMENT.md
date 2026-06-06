@@ -1,6 +1,6 @@
 # 部署说明
 
-当前项目支持本地 mock 运行，也可以逐步接入真实模型和存储。
+当前项目默认接入 GloopAPI qwen-plus 方案增强，图片生成支持阿里云百炼 Qwen-Image 官方接口和 GloopAPI Images API 两套 Provider，前端和后端可本地开发，也可部署到生产环境。
 
 ## 本地开发
 
@@ -10,7 +10,7 @@ cp .env.example .env
 npm run dev
 ```
 
-可选启动 mock API：
+启动 API：
 
 ```bash
 python3 api_server.py
@@ -20,8 +20,17 @@ python3 api_server.py
 
 ```env
 VITE_API_BASE_URL=http://localhost:8090
-CREWAI_MODE=mock
 API_PORT=8090
+LLM_PROVIDER=gloopapi
+LLM_MODEL=qwen-plus
+LLM_ENDPOINT=https://gloopapi.com/v1/chat/completions
+GLOOPAPI_LLM_API_KEY=sk-...
+IMAGE_PROVIDER=bailian
+IMAGE_MODEL=qwen-image-2.0-pro
+DASHSCOPE_API_KEY=sk-...
+# 如果切换到 GloopAPI 图片 Provider：
+# IMAGE_PROVIDER=gloopapi
+# GLOOPAPI_API_KEY=sk-...
 ```
 
 ## 前端静态部署
@@ -63,27 +72,39 @@ VITE_API_BASE_URL=https://your-api.example.com
 API_HOST=0.0.0.0 API_PORT=8090 python3 api_server.py
 ```
 
-## 真实 CrewAI 模式
+## LLM 方案增强模型
 
 ```env
-CREWAI_MODE=real
-OPENAI_API_KEY=sk-...
+DESIGN_PLAN_MODE=real
+LLM_PROVIDER=gloopapi
+LLM_MODEL=qwen-plus
+LLM_ENDPOINT=https://gloopapi.com/v1/chat/completions
+GLOOPAPI_LLM_API_KEY=sk-...
 ```
 
-或：
+`GLOOPAPI_LLM_API_KEY` 只用于 LLM 方案增强，不复用图片生成的 `DASHSCOPE_API_KEY` 或 `GLOOPAPI_API_KEY`。
+
+## 图片生成模型
 
 ```env
-CREWAI_MODE=real
-DASHSCOPE_API_KEY=...
+IMAGE_PROVIDER=bailian
+IMAGE_MODEL=qwen-image-2.0-pro
+IMAGE_QUALITY=medium
+DASHSCOPE_API_KEY=sk-...
 ```
 
-图片生成需要额外配置一个 provider：
+如果使用 GloopAPI 图片生成：
 
 ```env
-OPENAI_IMAGE_API_KEY=
-REPLICATE_API_TOKEN=
-FAL_KEY=
+IMAGE_PROVIDER=gloopapi
+IMAGE_MODEL=qwen-image-2.0-pro
+IMAGE_QUALITY=medium
+GLOOPAPI_API_KEY=sk-...
 ```
+
+`DASHSCOPE_API_KEY` 和 `GLOOPAPI_API_KEY` 只用于图片生成，不复用 LLM 的 `GLOOPAPI_LLM_API_KEY`。
+
+图片生成默认走阿里云百炼 Qwen-Image 官方同步接口：`POST https://dashscope.aliyuncs.com/api/v1/services/aigc/multimodal-generation/generation`；也可以切换到 GloopAPI OpenAI-compatible Images API：`POST https://gloopapi.com/v1/images/generations`。完整说明见 [图片模型 Provider 说明](./MODEL_PROVIDERS.md)。
 
 ## 对象存储
 
@@ -108,4 +129,3 @@ FAL_KEY=
 - [ ] 计费、额度和并发限制
 - [ ] 审计日志
 - [ ] 平台规则和版权风险提示
-

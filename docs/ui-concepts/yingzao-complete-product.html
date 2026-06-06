@@ -595,7 +595,7 @@
       </div>
       <div class="decision-card">
         <b>开源原则</b>
-        <p class="muted">配置页直接展示模型 Key、存储、部署状态和本地 mock 模式，方便二次开发。</p>
+        <p class="muted">配置页直接展示模型 Key 状态、存储和部署状态，方便二次开发。</p>
       </div>
     </section>
 
@@ -649,7 +649,7 @@
             <div class="nav-item"><span class="nav-icon">历</span><span>全部历史</span><span class="nav-count">38</span></div>
             <div class="nav-item"><span class="nav-icon">素</span><span>素材库</span><span class="nav-count">264</span></div>
           </nav>
-          <div class="sidebar-note">开源版默认支持 mock 生成流程，配置模型 Key 后切换真实生成。</div>
+          <div class="sidebar-note">开源版直接对接生产模型，配置图片和 LLM Key 后即可真实生成。</div>
         </aside>
         <section class="main">
           <header class="topbar">
@@ -1086,7 +1086,7 @@
             <div class="nav-item"><span class="nav-icon">存</span><span>存储</span><span class="nav-count"></span></div>
             <div class="nav-item"><span class="nav-icon">开</span><span>开源部署</span><span class="nav-count"></span></div>
           </nav>
-          <div class="sidebar-note">开源版默认 mock。配置 LLM Key 生成方案，配置图片模型 Key 才能真实出图。</div>
+          <div class="sidebar-note">LLM Key 和图片 Key 独立配置，分别用于 Agent 方案和真实出图。</div>
         </aside>
         <section class="main">
           <header class="topbar">
@@ -1097,7 +1097,7 @@
             <section class="panel">
               <div class="panel-head"><h4>运行状态</h4></div>
               <div class="panel-body metric-grid">
-                <div class="metric"><span>当前模式</span><b>mock</b></div>
+                <div class="metric"><span>当前模式</span><b>production</b></div>
                 <div class="metric"><span>LLM Key</span><b>未配置</b></div>
                 <div class="metric"><span>图片模型</span><b>未配置</b></div>
                 <div class="metric"><span>存储</span><b>本地</b></div>
@@ -1106,8 +1106,8 @@
             <aside class="panel">
               <div class="panel-head"><h4>需要哪些 Key</h4></div>
               <div class="panel-body quality-list">
-                <div class="quality-item"><span>方案生成</span><b>OPENAI_API_KEY / DASHSCOPE_API_KEY</b></div>
-                <div class="quality-item"><span>图片生成</span><b>OPENAI_IMAGE_API_KEY / FAL / Replicate</b></div>
+                <div class="quality-item"><span>方案生成</span><b>GLOOPAPI_LLM_API_KEY</b></div>
+                <div class="quality-item"><span>图片生成</span><b>GLOOPAPI_API_KEY</b></div>
                 <div class="quality-item"><span>素材存储</span><b>S3 / OSS / MinIO</b></div>
               </div>
             </aside>
@@ -1115,7 +1115,7 @@
               <div class="panel-head"><h4>开源部署信息</h4></div>
               <div class="panel-body open-source-grid">
                 <div class="card"><b>前端</b><p class="muted">Vue + Vite，适合二次开发和静态部署。</p><span class="tag good">已就绪</span></div>
-                <div class="card"><b>后端</b><p class="muted">Python API，mock/real CrewAI 模式可切换。</p><span class="tag good">已就绪</span></div>
+                <div class="card"><b>后端</b><p class="muted">Python API，主图、详情图、复刻三条 Flow 分开编排。</p><span class="tag good">已就绪</span></div>
                 <div class="card"><b>模型接入</b><p class="muted">方案生成和图片生成拆开配置，避免 Key 暴露到前端。</p><span class="tag warn">需配置</span></div>
                 <div class="card"><b>素材存储</b><p class="muted">默认本地，生产环境建议对象存储。</p><span class="tag">可选</span></div>
               </div>

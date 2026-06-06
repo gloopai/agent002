@@ -1,8 +1,7 @@
-# Mock API server uses only the Python standard library.
-# Install these when switching to a production FastAPI/CrewAI backend.
+# The local API server uses only the Python standard library.
+# Install these only when replacing the stdlib server with a production web stack.
 fastapi>=0.115
 uvicorn[standard]>=0.30
 python-dotenv>=1.0
 pydantic>=2.8
-crewai>=0.80
 openai>=1.55
